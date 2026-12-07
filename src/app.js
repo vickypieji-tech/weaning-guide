@@ -263,7 +263,7 @@
     if (editing) {
       h += '<div class="mrow actual editing">' +
         '<div class="mlab"><span class="mtag act">실제 먹인 식단</span><span class="mnote">고쳐서 저장해요</span></div>' +
-        '<textarea class="minput" id="menuInput-' + esc(dk) + '" rows="2" maxlength="200" data-act="menu-input" data-dkey="' + esc(dk) + '" placeholder="실제로 먹인 메뉴를 적어 주세요">' + esc(draft) + '</textarea>' +
+        '<textarea class="minput" rows="2" maxlength="200" data-act="menu-input" data-dkey="' + esc(dk) + '" placeholder="실제로 먹인 메뉴를 적어 주세요">' + esc(draft) + '</textarea>' +
         '<div class="mbtns">' +
           '<button class="mbtn save" data-act="menu-save" data-dkey="' + esc(dk) + '">저장</button>' +
           '<button class="mbtn" data-act="menu-cancel" data-dkey="' + esc(dk) + '">취소</button>' +
@@ -288,11 +288,13 @@
   }
 
   function focusMenuInput(dk) {
-    const t = document.getElementById('menuInput-' + dk);
-    if (!t) return;
+    const t = document.querySelectorAll('[data-act="menu-input"][data-dkey="' + dk + '"]');
+    let target = null;
+    t.forEach(x => { if (!target && x.offsetParent !== null) target = x; });
+    if (!target) return;
     const sc = window.scrollY;
-    try { t.focus({ preventScroll: true }); } catch (e) { try { t.focus(); } catch (e2) {} }
-    try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) {}
+    try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) {} }
+    try { target.setSelectionRange(target.value.length, target.value.length); } catch (e) {}
     window.scrollTo(0, sc);
   }
 
@@ -1087,7 +1089,7 @@
     }
     if (act === 'menu-save') {
       const dk = a.dataset.dkey;
-      const ta = document.getElementById('menuInput-' + dk);
+      const ta = a.closest('.mrow') && a.closest('.mrow').querySelector('.minput');
       const v = normMenu(ta ? ta.value : (menuDraft[dk] || '')).slice(0, 200);
       const day = planByDkey(dk);
       const rec = state.days[dk] || {};
