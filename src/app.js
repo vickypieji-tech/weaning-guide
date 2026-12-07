@@ -1075,7 +1075,7 @@
     if (act === 'menu-edit') {
       const dk = a.dataset.dkey;
       menuEdit[dk] = true;
-      menuDraft[dk] = actualMenu(dk);
+      delete menuDraft[dk];
       rerender();
       focusMenuInput(dk);
       return;
