@@ -17,6 +17,7 @@
     style: 'jar',
     foods: {},   // id -> {s:'safe'|'warn', date:'', note:''}
     days: {},    // 'YYYY-MM-DD' -> {done:1, note:'', amount:''}
+    custom: {},  // 'YYYY-MM-DD' -> [{id, n, r, m, t}]  직접 추가한 먹인 것
     checks: {},  // 체크리스트 id -> true
     open: {},    // 아코디언 상태
     tab: 'today'
@@ -29,7 +30,7 @@
       if (!raw) return defaultState();
       const o = JSON.parse(raw);
       return Object.assign(defaultState(), o, {
-        foods: o.foods || {}, days: o.days || {}, checks: o.checks || {}, open: o.open || {}
+        foods: o.foods || {}, days: o.days || {}, custom: o.custom || {}, checks: o.checks || {}, open: o.open || {}
       });
     } catch (e) { return defaultState(); }
   }
@@ -228,6 +229,76 @@
   const foodState = id => (state.foods[id] || {}).s || '';
   const dayLog = dk => state.days[dk] || {};
 
+  /* ---------- 직접 추가한 먹인 것 ---------- */
+  const customOf = dk => state.custom[dk] || [];
+  const CUSTOM_R = { good: ['😋', '잘 먹었어요'], watch: ['👀', '반응 있었어요'], new: ['🆕', '처음 먹어봄'] };
+
+  function customItems(dk) {
+    const arr = customOf(dk);
+    if (!arr.length) return '';
+    return '<div class="clist">' + arr.map(it => {
+      const r = CUSTOM_R[it.r];
+      return '<div class="citem"><span class="cn">' + esc(it.n) +
+        (it.m ? '<small>' + esc(it.m) + '</small>' : '') + '</span>' +
+        (r ? '<span class="badge ' + (it.r === 'watch' ? 'rose' : it.r === 'new' ? 'butter' : '') + '">' + r[0] + ' ' + r[1] + '</span>' : '') +
+        '<button class="cdel" data-act="custom-del" data-dkey="' + esc(dk) + '" data-id="' + esc(it.id) + '" aria-label="삭제">✕</button></div>';
+    }).join('') + '</div>';
+  }
+
+  function customAddBox(dk, opts) {
+    opts = opts || {};
+    let h = '<div class="addwrap">' +
+      '<div class="addrow"><input class="cinput" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="' +
+        esc(opts.ph || '예: 배 퓨레, 감자수프') + '">' +
+      '<button class="addbtn" data-act="custom-add" data-dkey="' + esc(dk) + '">추가</button></div>';
+    if (!opts.compact) {
+      h += '<div class="rcs">' +
+        Object.keys(CUSTOM_R).map(k => '<button class="rc" data-act="custom-react" data-v="' + k + '">' + CUSTOM_R[k][0] + ' ' + CUSTOM_R[k][1] + '</button>').join('') +
+        '</div>' +
+        '<input class="cmemo" type="text" maxlength="80" placeholder="메모 (선택) — 예: 반 그릇 잘 먹음">';
+    }
+    return h + '</div>';
+  }
+
+  /* 오늘 화면용 카드 */
+  function renderCustomCard(dk) {
+    return '<div class="card custom">' +
+      '<div class="sec-title"><span class="em">🥄</span>추가로 이것도 먹였어요!<span class="hint">자동 저장</span></div>' +
+      '<div class="sub" style="margin-bottom:9px">가이드에 없는 메뉴·간식·시판 이유식도 여기에 바로 적어 두세요. ' + esc(fmtKo(parseD(dk))) + ' 기록이에요.</div>' +
+      customAddBox(dk) +
+      (customOf(dk).length ? customItems(dk)
+        : '<div class="cempty">아직 비어 있어요 — 먹인 걸 적고 <b>추가</b>를 눌러 주세요.</div>') +
+      '</div>';
+  }
+
+  /* 재료 탭: 날짜별 전체 보기 + 빠른 추가 */
+  function renderCustomAll() {
+    const today = ymd(new Date());
+    const dates = Object.keys(state.custom).filter(d => (state.custom[d] || []).length).sort().reverse();
+    const total = dates.reduce((n, d) => n + state.custom[d].length, 0);
+    const group = d => {
+      const dt = parseD(d);
+      return '<div class="cgroup"><span class="cd">' + fmtMD(dt) + ' (' + WD[dt.getDay()] + ')' +
+        (d === today ? ' · 오늘' : '') + '</span>' + customItems(d) + '</div>';
+    };
+    let list;
+    if (!total) {
+      list = '<div class="cempty">아직 없어요 — 오늘 먹인 것부터 하나씩 쌓아 보세요.</div>';
+    } else {
+      const recent = dates.slice(0, 3), older = dates.slice(3);
+      list = recent.map(group).join('') +
+        (older.length ? '<details class="cmore"><summary>이전 기록 ' +
+          older.reduce((n, d) => n + state.custom[d].length, 0) + '개 더 보기</summary>' +
+          older.map(group).join('') + '</details>' : '');
+    }
+    return '<div class="card flat custom">' +
+      '<div class="sec-title"><span class="em">🥄</span>내가 직접 먹인 것<span class="hint">' + total + '개 기록</span></div>' +
+      '<div class="sub" style="margin-bottom:8px">재료 도감에 없는 메뉴·간식도 날짜별로 모여 있어요.</div>' +
+      customAddBox(today, { compact: true, ph: '직접 먹인 음식·메뉴 추가 (오늘로 기록)' }) +
+      '<div style="margin-top:10px">' + list + '</div>' +
+      '</div>';
+  }
+
   function stageBadge(st) {
     return '<span class="badge" style="background:' + st.bg + ';color:' + st.color + '">' + esc(st.name) + '</span>';
   }
@@ -333,6 +404,9 @@
       '</div>' +
     '</div>';
 
+    /* 직접 추가 */
+    html += renderCustomCard(day.dkey);
+
     /* 오늘 기록 */
     html += '<div class="card">' +
       '<div class="sec-title"><span class="em">✎</span>오늘 기록<span class="hint">자동 저장</span></div>' +
@@ -431,10 +505,14 @@
         '<span class="day-ck" data-act="toggle-day" data-dkey="' + d.dkey + '">' + (lg.done ? '✓' : '') + '</span>' +
       '</div>' +
       '<div class="day-menu">' + esc(d.menu) + ' · ' + esc(d.amount) + '</div>' +
+      (customOf(d.dkey).length
+        ? '<div class="day-cust">' + customOf(d.dkey).map(it => '<span class="cchip">' + esc(it.n) + '</span>').join('') + '</div>'
+        : '') +
       '<div class="day-extra">' +
         '<input class="day-note" type="text" data-act="day-amount" data-dkey="' + d.dkey + '" placeholder="먹인 양 (예: 25g)" value="' + esc(lg.amount || '') + '">' +
         '<input class="day-note" style="margin-top:5px" type="text" data-act="day-note" data-dkey="' + d.dkey + '" placeholder="반응·메모" value="' + esc(lg.note || '') + '">' +
         (d.food ? '<div class="day-tools">' + stateBtns(d.food.id).replace('class="states"', 'class="states" style="margin-top:6px"') + '</div>' : '') +
+        '<div class="mini-add">' + customAddBox(d.dkey, { compact: true, ph: '추가로 먹인 것' }) + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -455,6 +533,8 @@
       '<div class="bar"><i style="width:' + Math.max(pct, 2) + '%"></i></div>' +
       '<div class="sub" style="margin-top:7px">' + (pct < 30 ? '시작이 반이에요. 새 재료는 하루에 하나씩!' : pct < 70 ? '절반을 향해 가고 있어요 👏' : '거의 다 만나 봤어요. 통과한 재료는 주 1회씩 유지해 주세요!') + '</div>' +
     '</div>';
+
+    html += renderCustomAll();
 
     html += '<div class="searchbar"><span class="ic">🔍</span><input type="search" id="foodSearch" placeholder="재료 이름 검색 (예: 소고기)" value="' + esc(foodFilter.q) + '"></div>';
 
@@ -760,6 +840,38 @@
       if (cur.done) toast('기록 완료 ✓');
       return;
     }
+    if (act === 'custom-react') {
+      const was = a.classList.contains('on');
+      a.parentNode.querySelectorAll('.rc').forEach(b => b.classList.remove('on'));
+      if (!was) a.classList.add('on');
+      return;
+    }
+    if (act === 'custom-add') {
+      const box = a.closest('.addwrap');
+      const inp = box && box.querySelector('.cinput');
+      const nm = (inp ? inp.value : '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!nm) { if (inp) inp.focus(); toast('먹인 음식 이름을 적어 주세요'); return; }
+      const on = box.querySelector('.rc.on');
+      const memo = box.querySelector('.cmemo');
+      const dk = a.dataset.dkey;
+      const arr = state.custom[dk] || (state.custom[dk] = []);
+      arr.push({
+        id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        n: nm, r: on ? on.dataset.v : '', m: memo ? memo.value.replace(/\s+/g, ' ').trim().slice(0, 80) : '', t: Date.now()
+      });
+      save(true); rerender();
+      toast('「' + nm + '」 기록했어요' + (dk === ymd(new Date()) ? '' : ' · ' + fmtMD(parseD(dk))));
+      return;
+    }
+    if (act === 'custom-del') {
+      const dk = a.dataset.dkey, arr = state.custom[dk] || [];
+      const i = arr.findIndex(x => String(x.id) === a.dataset.id);
+      if (i < 0) return;
+      arr.splice(i, 1);
+      if (!arr.length) delete state.custom[dk];
+      save(true); rerender(); toast('지웠어요');
+      return;
+    }
     if (act === 'fstate') {
       const id = a.dataset.fid, s = a.dataset.s;
       const rec = state.foods[id] || {};
@@ -835,6 +947,15 @@
     if (t.id === 'inpMilk') { state.milk = t.value; save(true); return; }
     if (t.id === 'inpStyle') { state.style = t.value; save(true); render(); return; }
     if (t.id === 'inpStart') return;
+  });
+
+  // 직접 추가 입력칸에서 Enter → 추가
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('cinput')) return;
+    e.preventDefault();
+    const box = e.target.closest('.addwrap');
+    const btn = box && box.querySelector('[data-act="custom-add"]');
+    if (btn) btn.click();
   });
 
   // 설정 아코디언 열림 저장
