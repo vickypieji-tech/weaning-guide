@@ -231,6 +231,71 @@
   const foodState = id => (state.foods[id] || {}).s || '';
   const dayLog = dk => state.days[dk] || {};
 
+  /* ---------- 추천 식단 vs 실제 먹인 식단 ---------- */
+  let menuEdit = {};   // dkey -> true (편집 중)
+  let menuDraft = {};  // dkey -> 저장 전 입력값
+
+  const actualMenu = dk => String((state.days[dk] || {}).menu || '').trim();
+  const normMenu = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+
+  function planByDkey(dk) {
+    const i = diffD(parseD(dk), parseD(state.start)) + 1;
+    const plan = getPlan();
+    return i >= 1 && i <= plan.length ? plan[i - 1] : null;
+  }
+
+  /* 추천 식단은 언제나 위에 그대로, 그 아래에 실제 먹인 식단을 적고 고친다 */
+  function menuBlock(day, dk) {
+    const original = day.menu;
+    const edited = actualMenu(dk);
+    const editing = !!menuEdit[dk];
+    const draft = menuDraft[dk] !== undefined ? menuDraft[dk] : (edited || original);
+
+    let h = '<div class="mbox">';
+
+    /* 1) 추천 식단 — 수정해도 절대 사라지지 않는 원본 */
+    h += '<div class="mrow reco">' +
+      '<div class="mlab"><span class="mtag">추천 식단</span><span class="mnote">가이드 원본 · 그대로 남아요</span></div>' +
+      '<div class="mtxt">' + esc(original) + '</div>' +
+      '</div>';
+
+    /* 2) 실제 먹인 식단 */
+    if (editing) {
+      h += '<div class="mrow actual editing">' +
+        '<div class="mlab"><span class="mtag act">실제 먹인 식단</span><span class="mnote">고쳐서 저장해요</span></div>' +
+        '<textarea class="minput" id="menuInput-' + esc(dk) + '" rows="2" maxlength="200" data-act="menu-input" data-dkey="' + esc(dk) + '" placeholder="실제로 먹인 메뉴를 적어 주세요">' + esc(draft) + '</textarea>' +
+        '<div class="mbtns">' +
+          '<button class="mbtn save" data-act="menu-save" data-dkey="' + esc(dk) + '">저장</button>' +
+          '<button class="mbtn" data-act="menu-cancel" data-dkey="' + esc(dk) + '">취소</button>' +
+        '</div>' +
+        '</div>';
+    } else if (edited) {
+      h += '<div class="mrow actual edited">' +
+        '<div class="mlab"><span class="mtag act">실제 먹인 식단</span><span class="mnote">내가 적은 기록</span></div>' +
+        '<div class="mtxt">' + esc(edited) + '</div>' +
+        '<div class="mbtns">' +
+          '<button class="mbtn" data-act="menu-edit" data-dkey="' + esc(dk) + '">✏️ 수정</button>' +
+          '<button class="mbtn ghost" data-act="menu-reset" data-dkey="' + esc(dk) + '">원래대로</button>' +
+        '</div>' +
+        '</div>';
+    } else {
+      h += '<div class="mrow actual">' +
+        '<div class="mlab"><span class="mtag act">실제 먹인 식단</span><span class="mnote">아직 그대로예요</span></div>' +
+        '<div class="mbtns"><button class="mbtn" data-act="menu-edit" data-dkey="' + esc(dk) + '">✏️ 실제 먹인 걸로 수정</button></div>' +
+        '</div>';
+    }
+    return h + '</div>';
+  }
+
+  function focusMenuInput(dk) {
+    const t = document.getElementById('menuInput-' + dk);
+    if (!t) return;
+    const sc = window.scrollY;
+    try { t.focus({ preventScroll: true }); } catch (e) { try { t.focus(); } catch (e2) {} }
+    try { t.setSelectionRange(t.value.length, t.value.length); } catch (e) {}
+    window.scrollTo(0, sc);
+  }
+
   /* ---------- 직접 추가한 먹인 것 ---------- */
   const customOf = dk => state.custom[dk] || [];
   const CUSTOM_R = { good: ['😋', '잘 먹었어요'], watch: ['👀', '반응 있었어요'], new: ['🆕', '처음 먹어봄'] };
@@ -383,7 +448,7 @@
         (food
           ? '<div class="today-new"><span class="fi">' + food.emoji + '</span><span class="nm">' + esc(food.name) + '</span></div>'
           : '<div class="today-new"><span class="fi">🔁</span><span class="nm review">먹던 재료로 한 번 더</span></div>') +
-        '<div class="today-menu">' + esc(day.menu) + '</div>' +
+        menuBlock(day, day.dkey) +
         '<div class="today-grid">' +
           '<div class="mini"><div class="k">한 끼 양</div><div class="v">' + esc(day.amountShort || day.amount) + '<br><small>' + esc(day.spoon || '') + '</small></div></div>' +
           '<div class="mini"><div class="k">횟수·시간</div><div class="v">' + esc(day.meals) + '<br><small>' + esc(day.time) + '</small></div></div>' +
@@ -497,6 +562,7 @@
   function dayCard(d, curIdx) {
     const lg = dayLog(d.dkey);
     const isToday = d.i === curIdx;
+    const act = actualMenu(d.dkey);
     const dotColor = d.food ? (d.food.risk === 'high' ? '#E2725F' : d.food.risk === 'mid' ? '#E0B860' : '#8FAE93') : '#CFC4B8';
     return '<div class="day' + (isToday ? ' today' : '') + (lg.done ? ' done' : '') + '" data-day="' + d.i + '">' +
       '<div class="day-h" data-act="toggle-daycard" data-day="' + d.i + '">' +
@@ -506,7 +572,8 @@
           (d.food ? esc(short(d.food.name)) : '<span style="color:var(--muted)">복습일</span>') + '</span>' +
         '<span class="day-ck" data-act="toggle-day" data-dkey="' + d.dkey + '">' + (lg.done ? '✓' : '') + '</span>' +
       '</div>' +
-      '<div class="day-menu">' + esc(d.menu) + ' · ' + esc(d.amount) + '</div>' +
+      '<div class="day-menu"' + (act ? ' style="opacity:.72"' : '') + '>' + (act ? '추천 · ' : '') + esc(d.menu) + ' · ' + esc(d.amount) + '</div>' +
+      (act ? '<div class="day-actual">✏️ 실제 · ' + esc(act) + '</div>' : '') +
       (customOf(d.dkey).length
         ? '<div class="day-cust">' + customOf(d.dkey).map(it => '<span class="cchip">' + esc(it.n) + '</span>').join('') + '</div>'
         : '') +
@@ -785,11 +852,12 @@
     const lastDay = new Date(Y, M, 0, 12).getDate();
 
     /* 이 달 기록 요약 */
-    let doneCnt = 0, custCnt = 0;
+    let doneCnt = 0, custCnt = 0, editCnt = 0;
     for (let d = 1; d <= lastDay; d++) {
       const dk = ym + '-' + String(d).padStart(2, '0');
       if (dayLog(dk).done) doneCnt++;
       custCnt += customOf(dk).length;
+      if (actualMenu(dk)) editCnt++;
     }
 
     /* 날짜 칸 */
@@ -801,6 +869,7 @@
       const dn = diffD(dt, start) + 1;
       const lg = dayLog(dk);
       const cnt = customOf(dk).length;
+      const edited = !!actualMenu(dk);
       const cls = ['cal-c'];
       if (dk === todayKey) cls.push('today');
       if (dk === sel) cls.push('sel');
@@ -809,20 +878,20 @@
       cells += '<button class="' + cls.join(' ') + '" data-act="cal-sel" data-dkey="' + dk + '" aria-label="' + fmtKo(dt) + (lg.done ? ' 먹였어요' : '') + '">' +
         '<span class="cal-d">' + d + '</span>' +
         '<span class="cal-i">' + dnTxt + '</span>' +
-        '<span class="cal-dt">' + (lg.done ? '<i class="d1"></i>' : '') + (cnt ? '<i class="d2"></i>' : '') + '</span>' +
+        '<span class="cal-dt">' + (lg.done ? '<i class="d1"></i>' : '') + (cnt ? '<i class="d2"></i>' : '') + (edited ? '<i class="d3"></i>' : '') + '</span>' +
         '</button>';
     }
 
     let html = '<div class="card cal-card">' +
       '<div class="cal-head">' +
         '<button class="cal-arrow" data-act="cal-prev" aria-label="이전 달">‹</button>' +
-        '<div class="cal-title">' + Y + '년 ' + M + '월<small>' + (doneCnt ? '먹였어요 ' + doneCnt + '일' : '아직 기록 전') + (custCnt ? ' · 추가 기록 ' + custCnt + '개' : '') + '</small></div>' +
+        '<div class="cal-title">' + Y + '년 ' + M + '월<small>' + (doneCnt ? '먹였어요 ' + doneCnt + '일' : '아직 기록 전') + (custCnt ? ' · 추가 기록 ' + custCnt + '개' : '') + (editCnt ? ' · 식단 수정 ' + editCnt + '일' : '') + '</small></div>' +
         '<button class="cal-arrow" data-act="cal-next" aria-label="다음 달">›</button>' +
         '<button class="cal-today-btn" data-act="cal-today">오늘</button>' +
       '</div>' +
       '<div class="cal-wd">' + WD.map((w, i) => '<span class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</span>').join('') + '</div>' +
       '<div class="cal-grid">' + cells + '</div>' +
-      '<div class="cal-legend"><span><i class="d1"></i>먹였어요</span><span><i class="d2"></i>추가로 먹인 것</span><span>D+ 일차</span></div>' +
+      '<div class="cal-legend"><span><i class="d1"></i>먹였어요</span><span><i class="d2"></i>추가로 먹인 것</span><span><i class="d3"></i>실제 식단 수정</span><span>D+ 일차</span></div>' +
       '</div>';
 
     html += renderCalDetail(sel);
@@ -866,7 +935,7 @@
        food && day.test === 'watch' ? '<span class="badge butter">관찰 필요</span>' :
        food ? '<span class="badge">새 재료</span>' : '<span class="badge grey">복습일</span>') +
       '</div>' +
-      '<div class="cd-menu">' + esc(day.menu) + '</div>' +
+      menuBlock(day, day.dkey) +
       '<div class="today-grid" style="margin-top:9px">' +
         '<div class="mini"><div class="k">한 끼 양</div><div class="v">' + esc(day.amountShort || day.amount) + '</div></div>' +
         '<div class="mini"><div class="k">횟수·시간</div><div class="v">' + esc(day.meals) + '<br><small>' + esc(day.time) + '</small></div></div>' +
@@ -1003,6 +1072,50 @@
       if (cur.done) toast('기록 완료 ✓');
       return;
     }
+    if (act === 'menu-edit') {
+      const dk = a.dataset.dkey;
+      menuEdit[dk] = true;
+      menuDraft[dk] = actualMenu(dk);
+      rerender();
+      focusMenuInput(dk);
+      return;
+    }
+    if (act === 'menu-cancel') {
+      const dk = a.dataset.dkey;
+      delete menuEdit[dk]; delete menuDraft[dk];
+      rerender(); return;
+    }
+    if (act === 'menu-save') {
+      const dk = a.dataset.dkey;
+      const ta = document.getElementById('menuInput-' + dk);
+      const v = normMenu(ta ? ta.value : (menuDraft[dk] || '')).slice(0, 200);
+      const day = planByDkey(dk);
+      const rec = state.days[dk] || {};
+      if (!v || (day && v === normMenu(day.menu))) {
+        delete rec.menu;
+        if (!rec.done && !rec.note && !rec.amount) delete state.days[dk];
+        else state.days[dk] = rec;
+        save(true); delete menuEdit[dk]; delete menuDraft[dk]; rerender();
+        toast(v ? '추천 식단과 같아서 원래대로 두었어요' : '내용이 비어 있어 원래대로 두었어요');
+        return;
+      }
+      rec.menu = v;
+      state.days[dk] = rec;
+      save(true); delete menuEdit[dk]; delete menuDraft[dk]; rerender();
+      toast('실제 먹인 식단으로 저장했어요 ✓');
+      return;
+    }
+    if (act === 'menu-reset') {
+      const dk = a.dataset.dkey;
+      const rec = state.days[dk] || {};
+      delete rec.menu;
+      if (!rec.done && !rec.note && !rec.amount) delete state.days[dk];
+      else state.days[dk] = rec;
+      delete menuEdit[dk]; delete menuDraft[dk];
+      save(true); rerender();
+      toast('추천 식단으로 되돌렸어요');
+      return;
+    }
     if (act === 'custom-react') {
       const was = a.classList.contains('on');
       a.parentNode.querySelectorAll('.rc').forEach(b => b.classList.remove('on'));
@@ -1078,6 +1191,10 @@
     if (!a) return;
     const act = a.dataset.act;
 
+    if (act === 'menu-input') {
+      menuDraft[a.dataset.dkey] = a.value;
+      return;
+    }
     if (act === 'day-note' || act === 'day-amount') {
       const dk = a.dataset.dkey;
       const rec = state.days[dk] || {};
@@ -1114,6 +1231,16 @@
 
   // 직접 추가 입력칸에서 Enter → 추가
   document.addEventListener('keydown', e => {
+    if (e.target.classList && e.target.classList.contains('minput')) {
+      const dk = e.target.dataset.dkey;
+      if (e.key === 'Escape') { e.preventDefault(); delete menuEdit[dk]; delete menuDraft[dk]; rerender(); return; }
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        const btn = document.querySelector('[data-act="menu-save"][data-dkey="' + dk + '"]');
+        if (btn) btn.click();
+        return;
+      }
+    }
     if (e.key !== 'Enter' || !e.target.classList || !e.target.classList.contains('cinput')) return;
     e.preventDefault();
     const box = e.target.closest('.addwrap');

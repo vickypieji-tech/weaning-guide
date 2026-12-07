@@ -340,6 +340,27 @@ select{background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http:
 .cmp .v p:last-child{margin:0}
 .cmp .v b{display:inline-block;min-width:26px;font-size:10px;font-weight:800;color:var(--peach);letter-spacing:-.2px}
 
+/* ---------- 추천 식단 / 실제 먹인 식단 ---------- */
+.mbox{margin-top:11px;display:flex;flex-direction:column;gap:6px}
+.mrow{border:1px solid #F3E4D5;background:#FFFDFA;border-radius:12px;padding:9px 11px;min-width:0}
+.mrow .mlab{display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.3}
+.mrow .mtag{font-size:10px;font-weight:900;letter-spacing:-.1px;padding:2px 7px;border-radius:999px;background:#EFE7DC;color:#7A6A57;white-space:nowrap}
+.mrow .mtag.act{background:var(--peach-soft);color:#B3603E}
+.mrow .mnote{font-size:9.5px;font-weight:700;color:var(--muted);letter-spacing:-.2px}
+.mrow .mtxt{font-size:13.5px;font-weight:800;color:var(--ink2);line-height:1.5;margin-top:5px;overflow-wrap:anywhere;letter-spacing:-.3px}
+.mrow.reco{background:#fff}
+.mrow.actual{border-style:dashed;background:#fff}
+.mrow.actual.edited{border-style:solid;border-color:#F0C6AE;background:linear-gradient(150deg,#FFF8F2,#FFEEE2);box-shadow:0 2px 8px rgba(240,154,118,.1)}
+.mrow.actual.edited .mtxt{color:#8E3A2B;font-weight:900}
+.mbtns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.mbtn{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:11.5px;font-weight:800;letter-spacing:-.2px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
+.mbtn:active{background:#FFF6EF}
+.mbtn.save{background:var(--peach);border-color:var(--peach);color:#fff;box-shadow:0 3px 10px rgba(240,154,118,.26)}
+.mbtn.ghost{color:var(--muted);background:#FFFDFA}
+.minput{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;font-family:inherit;font-weight:600;line-height:1.5;color:var(--ink);padding:10px 11px;border-radius:11px;border:1.5px solid #EFD9C8;background:#fff;min-height:64px;resize:vertical;letter-spacing:-.3px}
+.minput:focus{outline:none;border-color:var(--peach);box-shadow:0 0 0 3px rgba(240,154,118,.14)}
+.day-actual{font-size:10.5px;font-weight:800;color:#B3603E;margin:3px 0 0 38px;line-height:1.45;overflow-wrap:anywhere}
+
 /* ---------- 직접 추가한 먹인 것 ---------- */
 .card.custom{background:linear-gradient(158deg,#FFFFFF 0%,#FFF9F4 100%);border-color:#F5E5D6}
 .addwrap{margin-top:2px}
@@ -398,16 +419,18 @@ input.cmemo::placeholder{font-size:13.5px}
 .cal-dt i{display:block;width:5px;height:5px;border-radius:50%}
 .cal-dt i.d1{background:var(--sage)}
 .cal-dt i.d2{background:var(--peach)}
+.cal-dt i.d3{background:#B3603E;box-shadow:0 0 0 1.5px #FFFDFA inset}
 .cal-c.done{background:#F5FAF4}
 .cal-c.today{background:#FFF2E7;border-color:#F8DDCB}
 .cal-c.sel{background:#FFEADC;border-color:var(--peach);box-shadow:0 2px 8px rgba(240,154,118,.2)}
 .cal-c.sel .cal-d{color:#B3603E}
 .cal-c.sel .cal-i{color:#B3603E}
-.cal-legend{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:9px;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:-.2px}
+.cal-legend{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:9px;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:-.2px;flex-wrap:wrap;row-gap:5px}
 .cal-legend span{display:inline-flex;align-items:center;gap:3px}
 .cal-legend i{display:block;width:5px;height:5px;border-radius:50%}
 .cal-legend i.d1{background:var(--sage)}
 .cal-legend i.d2{background:var(--peach)}
+.cal-legend i.d3{background:#B3603E;box-shadow:0 0 0 1.5px #FFFDFA inset}
 
 .cal-detail{padding:15px}
 .cd-head{display:flex;align-items:flex-start;gap:8px}
