@@ -955,14 +955,23 @@
       state.calYm = a.dataset.dkey.slice(0, 7);
       save(); rerender();
       const dd = el('calDetail');
-      if (dd && dd.getBoundingClientRect().bottom > window.innerHeight) {
-        dd.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (dd) {
+        const r = dd.getBoundingClientRect();
+        if (r.top > window.innerHeight - 240) {
+          window.scrollTo({ top: Math.max(0, window.scrollY + r.top - 110), behavior: 'smooth' });
+        }
       }
       return;
     }
     if (act === 'cal-prev' || act === 'cal-next') {
-      const { ym } = calView();
-      state.calYm = shiftYm(ym, act === 'cal-next' ? 1 : -1);
+      const { ym, sel } = calView();
+      const nym = shiftYm(ym, act === 'cal-next' ? 1 : -1);
+      state.calYm = nym;
+      if (sel.slice(0, 7) !== nym) {
+        const p = nym.split('-').map(Number);
+        const lastDay = new Date(p[0], p[1], 0, 12).getDate();
+        state.calSel = nym + '-' + String(Math.min(Number(sel.slice(8, 10)) || 1, lastDay)).padStart(2, '0');
+      }
       save(); rerender(); return;
     }
     if (act === 'cal-today') {

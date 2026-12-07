@@ -419,6 +419,7 @@ input.cmemo::placeholder{font-size:13.5px}
 .cd-new .nm{font-size:15px;font-weight:900;letter-spacing:-.3px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cd-menu{font-size:13px;font-weight:700;color:var(--ink2);line-height:1.55;margin-top:9px}
 .cal-detail .field{margin-top:11px}
+.cal-detail .field input,.cal-detail .field textarea{font-size:16px}
 .cal-detail .sec-title{margin-top:2px}
 @media (max-width:360px){
   .cal-c{min-height:46px}
