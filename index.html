@@ -1052,14 +1052,21 @@ const CHOKING = [
   }
 
   function focusMenuInput(dk) {
-    const t = document.querySelectorAll('[data-act="menu-input"][data-dkey="' + dk + '"]');
+    const list = document.querySelectorAll('[data-act="menu-input"][data-dkey="' + dk + '"]');
     let target = null;
-    t.forEach(x => { if (!target && x.offsetParent !== null) target = x; });
+    list.forEach(x => { if (!target && x.offsetParent !== null) target = x; });
     if (!target) return;
     const sc = window.scrollY;
     try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) {} }
     try { target.setSelectionRange(target.value.length, target.value.length); } catch (e) {}
     window.scrollTo(0, sc);
+    /* 저장·취소 버튼이 하단 고정 탭에 가리지 않게 위로 올려 둔다 */
+    const row = target.closest('.mrow') || target;
+    const nav = document.querySelector('.nav');
+    const navH = nav ? nav.getBoundingClientRect().height : 70;
+    const limit = window.innerHeight - navH - 14;
+    const bottom = row.getBoundingClientRect().bottom;
+    if (bottom > limit) window.scrollBy(0, bottom - limit);
   }
 
   /* ---------- 직접 추가한 먹인 것 ---------- */
