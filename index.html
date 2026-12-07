@@ -1584,7 +1584,7 @@ const CHOKING = [
 
     const head = '<div class="cd-head">' +
       '<div><div class="cd-date">' + esc(fmtKo(dt)) + (sel === todayKey ? ' <span class="cd-now">오늘</span>' : '') + '</div>' +
-      '<div class="cd-dn">' + (dn >= 1 ? 'D+' + dn : 'D' + dn) + (day ? ' · ' + esc(day.st.short) : '') + '</div></div>' +
+      '<div class="cd-dn">' + (dn >= 1 ? 'D+' + dn : 'D-' + (1 - dn)) + (day ? ' · ' + esc(day.st.short) : '') + '</div></div>' +
       '</div>';
 
     let html = '<div class="card cal-detail" id="calDetail">' + head;
@@ -1592,10 +1592,11 @@ const CHOKING = [
     if (!day) {
       if (dn < 1) {
         html += '<div class="callout peach" style="margin-top:10px"><b>이유식 시작 전이에요</b><br>' +
-          esc(fmtKo(start)) + '부터 시작해요. ' + (1 - dn) + '일 남았어요.</div>';
-      } else {
-        html += '<div class="callout sage" style="margin-top:10px"><b>240일 여정이 끝난 날이에요</b><br>이제는 가족 식사로 넘어갈 때예요.</div>';
+          esc(fmtKo(start)) + '부터 시작해요. ' + (1 - dn) + '일 남았어요.</div>' +
+          '<div class="sub" style="margin-top:8px">시작일을 바꾸려면 오늘 탭의 ⚙️ 시작일·아기 설정에서 고를 수 있어요.</div>';
+        return html + '</div>';
       }
+      html += '<div class="callout sage" style="margin-top:10px"><b>240일 여정이 끝난 날이에요</b><br>이제는 가족 식사로 넘어갈 때예요.</div>';
       html += renderCalCustom(sel, true);
       return html + '</div>';
     }
