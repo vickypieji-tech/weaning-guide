@@ -1526,13 +1526,11 @@ const CHOKING = [
     const lastDay = new Date(Y, M, 0, 12).getDate();
 
     /* 이 달 기록 요약 */
-    let doneCnt = 0, custCnt = 0, doneDays = 0;
+    let doneCnt = 0, custCnt = 0;
     for (let d = 1; d <= lastDay; d++) {
       const dk = ym + '-' + String(d).padStart(2, '0');
       if (dayLog(dk).done) doneCnt++;
-      const c = customOf(dk).length;
-      if (c) doneDays++;
-      custCnt += c;
+      custCnt += customOf(dk).length;
     }
 
     /* 날짜 칸 */
