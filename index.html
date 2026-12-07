@@ -412,6 +412,55 @@ input.cmemo::placeholder{font-size:13.5px}
 .mini-add .addbtn{padding:0 12px;font-size:12px;border-radius:10px}
 .cmore[open] summary{display:none}
 
+/* ---------- 달력 ---------- */
+.cal-card{padding:14px 12px 11px}
+.cal-head{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.cal-arrow{flex:none;width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:18px;font-weight:800;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
+.cal-arrow:active{background:#FFF6EF}
+.cal-title{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:900;letter-spacing:-.4px;line-height:1.25}
+.cal-title small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-today-btn{flex:none;font-size:11px;font-weight:800;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);cursor:pointer;letter-spacing:-.2px}
+.cal-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:5px}
+.cal-wd span{text-align:center;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:0}
+.cal-wd span.sun{color:#D2857A}
+.cal-wd span.sat{color:#7E9EB5}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-c{position:relative;border:1px solid transparent;background:#FFFDFA;border-radius:10px;padding:4px 1px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;cursor:pointer;min-height:50px;font-family:inherit;color:var(--ink);width:100%}
+.cal-c.out{background:transparent;border:0;cursor:default}
+.cal-d{font-size:13px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums}
+.cal-i{font-size:8px;font-weight:700;color:var(--muted);line-height:1.1;height:9px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.cal-dt{display:flex;gap:2px;height:5px;align-items:center;margin-top:1px}
+.cal-dt i{display:block;width:5px;height:5px;border-radius:50%}
+.cal-dt i.d1{background:var(--sage)}
+.cal-dt i.d2{background:var(--peach)}
+.cal-c.done{background:#F5FAF4}
+.cal-c.today{background:#FFF2E7;border-color:#F8DDCB}
+.cal-c.sel{background:#FFEADC;border-color:var(--peach);box-shadow:0 2px 8px rgba(240,154,118,.2)}
+.cal-c.sel .cal-d{color:#B3603E}
+.cal-c.sel .cal-i{color:#B3603E}
+.cal-legend{display:flex;align-items:center;justify-content:center;gap:11px;margin-top:9px;font-size:10px;font-weight:600;color:var(--muted);letter-spacing:-.2px}
+.cal-legend span{display:inline-flex;align-items:center;gap:3px}
+.cal-legend i{display:block;width:5px;height:5px;border-radius:50%}
+.cal-legend i.d1{background:var(--sage)}
+.cal-legend i.d2{background:var(--peach)}
+
+.cal-detail{padding:15px}
+.cd-head{display:flex;align-items:flex-start;gap:8px}
+.cd-date{font-size:15px;font-weight:900;letter-spacing:-.4px;line-height:1.35}
+.cd-now{font-size:9.5px;font-weight:800;color:#fff;background:var(--peach);padding:2px 6px;border-radius:999px;vertical-align:2px;letter-spacing:0}
+.cd-dn{display:inline-block;font-size:10.5px;font-weight:800;color:#B3603E;background:var(--peach-soft);padding:2px 8px;border-radius:999px;margin-top:4px;letter-spacing:-.2px}
+.cd-new{display:flex;align-items:center;gap:8px;margin-top:12px;background:#FFFDFA;border:1px solid #F5E7D9;border-radius:12px;padding:9px 11px}
+.cd-new .fi{font-size:22px;line-height:1;flex:none}
+.cd-new .nm{font-size:15px;font-weight:900;letter-spacing:-.3px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-menu{font-size:13px;font-weight:700;color:var(--ink2);line-height:1.55;margin-top:9px}
+.cal-detail .field{margin-top:11px}
+.cal-detail .sec-title{margin-top:2px}
+@media (max-width:360px){
+  .cal-c{min-height:46px}
+  .cal-d{font-size:12px}
+  .cal-today-btn{padding:6px 8px;font-size:10.5px}
+}
+
 </style>
 </head>
 <body>
@@ -426,6 +475,7 @@ input.cmemo::placeholder{font-size:13.5px}
 
   <main>
     <section class="tab on" id="tab-today"><div class="wrap" id="t-today"></div></section>
+    <section class="tab" id="tab-cal"><div class="wrap" id="t-cal"></div></section>
     <section class="tab" id="tab-food"><div class="wrap" id="t-food"></div></section>
     <section class="tab" id="tab-guide"><div class="wrap" id="t-guide"></div></section>
     <section class="tab" id="tab-safe"><div class="wrap" id="t-safe"></div></section>
@@ -435,6 +485,7 @@ input.cmemo::placeholder{font-size:13.5px}
 <nav class="nav">
   <div class="nav-in">
     <button data-tab="today" class="on"><span class="ni">🗓</span>오늘</button>
+    <button data-tab="cal"><span class="ni">📅</span>달력</button>
     <button data-tab="food"><span class="ni">✅</span>재료</button>
     <button data-tab="guide"><span class="ni">📖</span>가이드</button>
     <button data-tab="safe"><span class="ni">🚨</span>안전</button>
@@ -709,7 +760,9 @@ const CHOKING = [
     custom: {},  // 'YYYY-MM-DD' -> [{id, n, r, m, t}]  직접 추가한 먹인 것
     checks: {},  // 체크리스트 id -> true
     open: {},    // 아코디언 상태
-    tab: 'today'
+    tab: 'today',
+    calYm: null, // 달력에 보이는 달 'YYYY-MM'
+    calSel: null // 달력에서 고른 날 'YYYY-MM-DD'
   });
 
   let state = load();
@@ -1449,12 +1502,145 @@ const CHOKING = [
     return html;
   }
 
+  /* ================= 탭: 달력 ================= */
+  function shiftYm(ym, n) {
+    const p = ym.split('-').map(Number);
+    const d = new Date(p[0], p[1] - 1 + n, 1, 12);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function calView() {
+    const today = parseD(ymd(new Date()));
+    const todayKey = ymd(today);
+    const ym = /^\d{4}-\d{2}$/.test(state.calYm || '') ? state.calYm : todayKey.slice(0, 7);
+    const sel = /^\d{4}-\d{2}-\d{2}$/.test(state.calSel || '') ? state.calSel : todayKey;
+    return { today, todayKey, ym, sel };
+  }
+
+  function renderCalendar() {
+    const { todayKey, ym, sel } = calView();
+    const Y = Number(ym.slice(0, 4)), M = Number(ym.slice(5, 7));
+    const start = parseD(state.start);
+    const lead = new Date(Y, M - 1, 1, 12).getDay();
+    const lastDay = new Date(Y, M, 0, 12).getDate();
+
+    /* 이 달 기록 요약 */
+    let doneCnt = 0, custCnt = 0, doneDays = 0;
+    for (let d = 1; d <= lastDay; d++) {
+      const dk = ym + '-' + String(d).padStart(2, '0');
+      if (dayLog(dk).done) doneCnt++;
+      const c = customOf(dk).length;
+      if (c) doneDays++;
+      custCnt += c;
+    }
+
+    /* 날짜 칸 */
+    let cells = '';
+    for (let i = 0; i < lead; i++) cells += '<div class="cal-c out" aria-hidden="true"></div>';
+    for (let d = 1; d <= lastDay; d++) {
+      const dt = new Date(Y, M - 1, d, 12);
+      const dk = ymd(dt);
+      const dn = diffD(dt, start) + 1;
+      const lg = dayLog(dk);
+      const cnt = customOf(dk).length;
+      const cls = ['cal-c'];
+      if (dk === todayKey) cls.push('today');
+      if (dk === sel) cls.push('sel');
+      if (lg.done) cls.push('done');
+      const dnTxt = dn >= 1 && dn <= 240 ? 'D+' + dn : '';
+      cells += '<button class="' + cls.join(' ') + '" data-act="cal-sel" data-dkey="' + dk + '" aria-label="' + fmtKo(dt) + (lg.done ? ' 먹였어요' : '') + '">' +
+        '<span class="cal-d">' + d + '</span>' +
+        '<span class="cal-i">' + dnTxt + '</span>' +
+        '<span class="cal-dt">' + (lg.done ? '<i class="d1"></i>' : '') + (cnt ? '<i class="d2"></i>' : '') + '</span>' +
+        '</button>';
+    }
+
+    let html = '<div class="card cal-card">' +
+      '<div class="cal-head">' +
+        '<button class="cal-arrow" data-act="cal-prev" aria-label="이전 달">‹</button>' +
+        '<div class="cal-title">' + Y + '년 ' + M + '월<small>' + (doneCnt ? '먹였어요 ' + doneCnt + '일' : '아직 기록 전') + (custCnt ? ' · 추가 기록 ' + custCnt + '개' : '') + '</small></div>' +
+        '<button class="cal-arrow" data-act="cal-next" aria-label="다음 달">›</button>' +
+        '<button class="cal-today-btn" data-act="cal-today">오늘</button>' +
+      '</div>' +
+      '<div class="cal-wd">' + WD.map((w, i) => '<span class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</span>').join('') + '</div>' +
+      '<div class="cal-grid">' + cells + '</div>' +
+      '<div class="cal-legend"><span><i class="d1"></i>먹였어요</span><span><i class="d2"></i>추가로 먹인 것</span><span>D+ 일차</span></div>' +
+      '</div>';
+
+    html += renderCalDetail(sel);
+    html += '<div class="footnote">날짜를 누르면 그날 먹인 이유식과 직접 추가한 음식이 보여요. 모든 기록은 오늘·재료 탭과 같은 곳에 저장돼요.</div>';
+    return html;
+  }
+
+  function renderCalDetail(sel) {
+    const dt = parseD(sel);
+    const start = parseD(state.start);
+    const dn = diffD(dt, start) + 1;
+    const plan = getPlan();
+    const day = dn >= 1 && dn <= plan.length ? plan[dn - 1] : null;
+    const lg = dayLog(sel);
+    const todayKey = ymd(new Date());
+
+    const head = '<div class="cd-head">' +
+      '<div><div class="cd-date">' + esc(fmtKo(dt)) + (sel === todayKey ? ' <span class="cd-now">오늘</span>' : '') + '</div>' +
+      '<div class="cd-dn">' + (dn >= 1 ? 'D+' + dn : 'D' + dn) + (day ? ' · ' + esc(day.st.short) : '') + '</div></div>' +
+      '</div>';
+
+    let html = '<div class="card cal-detail" id="calDetail">' + head;
+
+    if (!day) {
+      if (dn < 1) {
+        html += '<div class="callout peach" style="margin-top:10px"><b>이유식 시작 전이에요</b><br>' +
+          esc(fmtKo(start)) + '부터 시작해요. ' + (1 - dn) + '일 남았어요.</div>';
+      } else {
+        html += '<div class="callout sage" style="margin-top:10px"><b>240일 여정이 끝난 날이에요</b><br>이제는 가족 식사로 넘어갈 때예요.</div>';
+      }
+      html += renderCalCustom(sel, true);
+      return html + '</div>';
+    }
+
+    const food = day.food;
+    html += '<div class="cd-new">' +
+      '<span class="fi">' + (food ? food.emoji : '🔁') + '</span>' +
+      '<span class="nm">' + (food ? esc(short(food.name)) : '먹던 재료로 복습') + '</span>' +
+      (food && day.test === 'allergy' ? '<span class="badge rose">알레르기 테스트</span>' :
+       food && day.test === 'watch' ? '<span class="badge butter">관찰 필요</span>' :
+       food ? '<span class="badge">새 재료</span>' : '<span class="badge grey">복습일</span>') +
+      '</div>' +
+      '<div class="cd-menu">' + esc(day.menu) + '</div>' +
+      '<div class="today-grid" style="margin-top:9px">' +
+        '<div class="mini"><div class="k">한 끼 양</div><div class="v">' + esc(day.amountShort || day.amount) + '</div></div>' +
+        '<div class="mini"><div class="k">횟수·시간</div><div class="v">' + esc(day.meals) + '<br><small>' + esc(day.time) + '</small></div></div>' +
+      '</div>' +
+      '<div class="checkrow' + (lg.done ? ' done' : '') + '" data-act="toggle-day" data-dkey="' + sel + '" style="margin-top:11px">' +
+        '<span class="cbox">' + (lg.done ? '✓' : '') + '</span>' +
+        '<span class="t">이 날 먹였어요<small>' + (lg.done ? '기록됨 · 고치려면 다시 눌러요' : '눌러서 완료 체크 (날짜별로 저장돼요)') + '</small></span>' +
+      '</div>' +
+      '<div class="field"><label>먹인 양</label>' +
+        '<input type="text" data-act="day-amount" data-dkey="' + sel + '" placeholder="예: 30g 중 20g" value="' + esc(lg.amount || '') + '"></div>' +
+      '<div class="field"><label>반응·메모</label>' +
+        '<input type="text" data-act="day-note" data-dkey="' + sel + '" placeholder="예: 잘 먹음 / 입 주변이 살짝 붉었다가 사라짐" value="' + esc(lg.note || '') + '"></div>';
+
+    html += renderCalCustom(sel, false);
+    return html + '</div>';
+  }
+
+  function renderCalCustom(sel, quiet) {
+    const arr = customOf(sel);
+    return '<div class="divider"></div>' +
+      '<div class="sec-title" style="font-size:13px;margin-bottom:8px"><span class="em">🥄</span>추가로 이것도 먹였어요!<span class="hint">자동 저장</span></div>' +
+      customAddBox(sel) +
+      (arr.length ? customItems(sel)
+        : '<div class="cempty">' + (quiet ? '이 날 기록은 아직 없어요.' : '가이드에 없는 간식·시판 이유식도 여기에 적어 두세요.') + '</div>');
+  }
+
   /* ================= 렌더 ================= */
   const el = id => document.getElementById(id);
   function render() {
     const { idx } = todayInfo();
 
     el('t-today').innerHTML = renderToday();
+    el('t-cal').innerHTML = renderCalendar();
     el('t-food').innerHTML = renderFoods();
     el('t-guide').innerHTML = renderGuide();
     el('t-safe').innerHTML = renderSafe();
@@ -1467,7 +1653,7 @@ const CHOKING = [
     title.innerHTML = (state.name ? esc(state.name) + '의 이유식' : '이유식 가이드북') + '<small>2026 최신판 · 하루 한 끼씩</small>';
 
     document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
-    ['today', 'food', 'guide', 'safe'].forEach(t => el('tab-' + t).classList.toggle('on', t === state.tab));
+    ['today', 'cal', 'food', 'guide', 'safe'].forEach(t => el('tab-' + t).classList.toggle('on', t === state.tab));
   }
 
   function rerender() {
@@ -1504,6 +1690,26 @@ const CHOKING = [
     }
     const act = a.dataset.act;
 
+    if (act === 'cal-sel') {
+      state.calSel = a.dataset.dkey;
+      state.calYm = a.dataset.dkey.slice(0, 7);
+      save(); rerender();
+      const dd = el('calDetail');
+      if (dd && dd.getBoundingClientRect().bottom > window.innerHeight) {
+        dd.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      return;
+    }
+    if (act === 'cal-prev' || act === 'cal-next') {
+      const { ym } = calView();
+      state.calYm = shiftYm(ym, act === 'cal-next' ? 1 : -1);
+      save(); rerender(); return;
+    }
+    if (act === 'cal-today') {
+      const t = ymd(new Date());
+      state.calYm = t.slice(0, 7); state.calSel = t;
+      save(); rerender(); return;
+    }
     if (act === 'toggle-phase') {
       const k = 'ph-' + a.dataset.phase;
       state.open[k] = !state.open[k];

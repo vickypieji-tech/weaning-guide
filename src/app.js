@@ -20,7 +20,9 @@
     custom: {},  // 'YYYY-MM-DD' -> [{id, n, r, m, t}]  직접 추가한 먹인 것
     checks: {},  // 체크리스트 id -> true
     open: {},    // 아코디언 상태
-    tab: 'today'
+    tab: 'today',
+    calYm: null, // 달력에 보이는 달 'YYYY-MM'
+    calSel: null // 달력에서 고른 날 'YYYY-MM-DD'
   });
 
   let state = load();
@@ -760,12 +762,145 @@
     return html;
   }
 
+  /* ================= 탭: 달력 ================= */
+  function shiftYm(ym, n) {
+    const p = ym.split('-').map(Number);
+    const d = new Date(p[0], p[1] - 1 + n, 1, 12);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function calView() {
+    const today = parseD(ymd(new Date()));
+    const todayKey = ymd(today);
+    const ym = /^\d{4}-\d{2}$/.test(state.calYm || '') ? state.calYm : todayKey.slice(0, 7);
+    const sel = /^\d{4}-\d{2}-\d{2}$/.test(state.calSel || '') ? state.calSel : todayKey;
+    return { today, todayKey, ym, sel };
+  }
+
+  function renderCalendar() {
+    const { todayKey, ym, sel } = calView();
+    const Y = Number(ym.slice(0, 4)), M = Number(ym.slice(5, 7));
+    const start = parseD(state.start);
+    const lead = new Date(Y, M - 1, 1, 12).getDay();
+    const lastDay = new Date(Y, M, 0, 12).getDate();
+
+    /* 이 달 기록 요약 */
+    let doneCnt = 0, custCnt = 0, doneDays = 0;
+    for (let d = 1; d <= lastDay; d++) {
+      const dk = ym + '-' + String(d).padStart(2, '0');
+      if (dayLog(dk).done) doneCnt++;
+      const c = customOf(dk).length;
+      if (c) doneDays++;
+      custCnt += c;
+    }
+
+    /* 날짜 칸 */
+    let cells = '';
+    for (let i = 0; i < lead; i++) cells += '<div class="cal-c out" aria-hidden="true"></div>';
+    for (let d = 1; d <= lastDay; d++) {
+      const dt = new Date(Y, M - 1, d, 12);
+      const dk = ymd(dt);
+      const dn = diffD(dt, start) + 1;
+      const lg = dayLog(dk);
+      const cnt = customOf(dk).length;
+      const cls = ['cal-c'];
+      if (dk === todayKey) cls.push('today');
+      if (dk === sel) cls.push('sel');
+      if (lg.done) cls.push('done');
+      const dnTxt = dn >= 1 && dn <= 240 ? 'D+' + dn : '';
+      cells += '<button class="' + cls.join(' ') + '" data-act="cal-sel" data-dkey="' + dk + '" aria-label="' + fmtKo(dt) + (lg.done ? ' 먹였어요' : '') + '">' +
+        '<span class="cal-d">' + d + '</span>' +
+        '<span class="cal-i">' + dnTxt + '</span>' +
+        '<span class="cal-dt">' + (lg.done ? '<i class="d1"></i>' : '') + (cnt ? '<i class="d2"></i>' : '') + '</span>' +
+        '</button>';
+    }
+
+    let html = '<div class="card cal-card">' +
+      '<div class="cal-head">' +
+        '<button class="cal-arrow" data-act="cal-prev" aria-label="이전 달">‹</button>' +
+        '<div class="cal-title">' + Y + '년 ' + M + '월<small>' + (doneCnt ? '먹였어요 ' + doneCnt + '일' : '아직 기록 전') + (custCnt ? ' · 추가 기록 ' + custCnt + '개' : '') + '</small></div>' +
+        '<button class="cal-arrow" data-act="cal-next" aria-label="다음 달">›</button>' +
+        '<button class="cal-today-btn" data-act="cal-today">오늘</button>' +
+      '</div>' +
+      '<div class="cal-wd">' + WD.map((w, i) => '<span class="' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</span>').join('') + '</div>' +
+      '<div class="cal-grid">' + cells + '</div>' +
+      '<div class="cal-legend"><span><i class="d1"></i>먹였어요</span><span><i class="d2"></i>추가로 먹인 것</span><span>D+ 일차</span></div>' +
+      '</div>';
+
+    html += renderCalDetail(sel);
+    html += '<div class="footnote">날짜를 누르면 그날 먹인 이유식과 직접 추가한 음식이 보여요. 모든 기록은 오늘·재료 탭과 같은 곳에 저장돼요.</div>';
+    return html;
+  }
+
+  function renderCalDetail(sel) {
+    const dt = parseD(sel);
+    const start = parseD(state.start);
+    const dn = diffD(dt, start) + 1;
+    const plan = getPlan();
+    const day = dn >= 1 && dn <= plan.length ? plan[dn - 1] : null;
+    const lg = dayLog(sel);
+    const todayKey = ymd(new Date());
+
+    const head = '<div class="cd-head">' +
+      '<div><div class="cd-date">' + esc(fmtKo(dt)) + (sel === todayKey ? ' <span class="cd-now">오늘</span>' : '') + '</div>' +
+      '<div class="cd-dn">' + (dn >= 1 ? 'D+' + dn : 'D' + dn) + (day ? ' · ' + esc(day.st.short) : '') + '</div></div>' +
+      '</div>';
+
+    let html = '<div class="card cal-detail" id="calDetail">' + head;
+
+    if (!day) {
+      if (dn < 1) {
+        html += '<div class="callout peach" style="margin-top:10px"><b>이유식 시작 전이에요</b><br>' +
+          esc(fmtKo(start)) + '부터 시작해요. ' + (1 - dn) + '일 남았어요.</div>';
+      } else {
+        html += '<div class="callout sage" style="margin-top:10px"><b>240일 여정이 끝난 날이에요</b><br>이제는 가족 식사로 넘어갈 때예요.</div>';
+      }
+      html += renderCalCustom(sel, true);
+      return html + '</div>';
+    }
+
+    const food = day.food;
+    html += '<div class="cd-new">' +
+      '<span class="fi">' + (food ? food.emoji : '🔁') + '</span>' +
+      '<span class="nm">' + (food ? esc(short(food.name)) : '먹던 재료로 복습') + '</span>' +
+      (food && day.test === 'allergy' ? '<span class="badge rose">알레르기 테스트</span>' :
+       food && day.test === 'watch' ? '<span class="badge butter">관찰 필요</span>' :
+       food ? '<span class="badge">새 재료</span>' : '<span class="badge grey">복습일</span>') +
+      '</div>' +
+      '<div class="cd-menu">' + esc(day.menu) + '</div>' +
+      '<div class="today-grid" style="margin-top:9px">' +
+        '<div class="mini"><div class="k">한 끼 양</div><div class="v">' + esc(day.amountShort || day.amount) + '</div></div>' +
+        '<div class="mini"><div class="k">횟수·시간</div><div class="v">' + esc(day.meals) + '<br><small>' + esc(day.time) + '</small></div></div>' +
+      '</div>' +
+      '<div class="checkrow' + (lg.done ? ' done' : '') + '" data-act="toggle-day" data-dkey="' + sel + '" style="margin-top:11px">' +
+        '<span class="cbox">' + (lg.done ? '✓' : '') + '</span>' +
+        '<span class="t">이 날 먹였어요<small>' + (lg.done ? '기록됨 · 고치려면 다시 눌러요' : '눌러서 완료 체크 (날짜별로 저장돼요)') + '</small></span>' +
+      '</div>' +
+      '<div class="field"><label>먹인 양</label>' +
+        '<input type="text" data-act="day-amount" data-dkey="' + sel + '" placeholder="예: 30g 중 20g" value="' + esc(lg.amount || '') + '"></div>' +
+      '<div class="field"><label>반응·메모</label>' +
+        '<input type="text" data-act="day-note" data-dkey="' + sel + '" placeholder="예: 잘 먹음 / 입 주변이 살짝 붉었다가 사라짐" value="' + esc(lg.note || '') + '"></div>';
+
+    html += renderCalCustom(sel, false);
+    return html + '</div>';
+  }
+
+  function renderCalCustom(sel, quiet) {
+    const arr = customOf(sel);
+    return '<div class="divider"></div>' +
+      '<div class="sec-title" style="font-size:13px;margin-bottom:8px"><span class="em">🥄</span>추가로 이것도 먹였어요!<span class="hint">자동 저장</span></div>' +
+      customAddBox(sel) +
+      (arr.length ? customItems(sel)
+        : '<div class="cempty">' + (quiet ? '이 날 기록은 아직 없어요.' : '가이드에 없는 간식·시판 이유식도 여기에 적어 두세요.') + '</div>');
+  }
+
   /* ================= 렌더 ================= */
   const el = id => document.getElementById(id);
   function render() {
     const { idx } = todayInfo();
 
     el('t-today').innerHTML = renderToday();
+    el('t-cal').innerHTML = renderCalendar();
     el('t-food').innerHTML = renderFoods();
     el('t-guide').innerHTML = renderGuide();
     el('t-safe').innerHTML = renderSafe();
@@ -778,7 +913,7 @@
     title.innerHTML = (state.name ? esc(state.name) + '의 이유식' : '이유식 가이드북') + '<small>2026 최신판 · 하루 한 끼씩</small>';
 
     document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
-    ['today', 'food', 'guide', 'safe'].forEach(t => el('tab-' + t).classList.toggle('on', t === state.tab));
+    ['today', 'cal', 'food', 'guide', 'safe'].forEach(t => el('tab-' + t).classList.toggle('on', t === state.tab));
   }
 
   function rerender() {
@@ -815,6 +950,26 @@
     }
     const act = a.dataset.act;
 
+    if (act === 'cal-sel') {
+      state.calSel = a.dataset.dkey;
+      state.calYm = a.dataset.dkey.slice(0, 7);
+      save(); rerender();
+      const dd = el('calDetail');
+      if (dd && dd.getBoundingClientRect().bottom > window.innerHeight) {
+        dd.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      return;
+    }
+    if (act === 'cal-prev' || act === 'cal-next') {
+      const { ym } = calView();
+      state.calYm = shiftYm(ym, act === 'cal-next' ? 1 : -1);
+      save(); rerender(); return;
+    }
+    if (act === 'cal-today') {
+      const t = ymd(new Date());
+      state.calYm = t.slice(0, 7); state.calSel = t;
+      save(); rerender(); return;
+    }
     if (act === 'toggle-phase') {
       const k = 'ph-' + a.dataset.phase;
       state.open[k] = !state.open[k];
