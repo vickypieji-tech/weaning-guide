@@ -404,7 +404,7 @@ input.cmemo::placeholder{font-size:13.5px}
 .cal-arrow{flex:none;width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:18px;font-weight:800;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 3px}
 .cal-arrow:active{background:#FFF6EF}
 .cal-title{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:900;letter-spacing:-.4px;line-height:1.25}
-.cal-title small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-title small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0;margin-top:2px;white-space:normal;line-height:1.35;overflow-wrap:anywhere}
 .cal-today-btn{flex:none;font-size:11px;font-weight:800;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);cursor:pointer;letter-spacing:-.2px}
 .cal-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:5px}
 .cal-wd span{text-align:center;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:0}

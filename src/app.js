@@ -885,7 +885,7 @@
     let html = '<div class="card cal-card">' +
       '<div class="cal-head">' +
         '<button class="cal-arrow" data-act="cal-prev" aria-label="이전 달">‹</button>' +
-        '<div class="cal-title">' + Y + '년 ' + M + '월<small>' + (doneCnt ? '먹였어요 ' + doneCnt + '일' : '아직 기록 전') + (custCnt ? ' · 추가 기록 ' + custCnt + '개' : '') + (editCnt ? ' · 식단 수정 ' + editCnt + '일' : '') + '</small></div>' +
+        '<div class="cal-title">' + Y + '년 ' + M + '월<small>' + (doneCnt ? '먹였어요 ' + doneCnt + '일' : '아직 기록 전') + (custCnt ? ' · 추가 ' + custCnt + '개' : '') + (editCnt ? ' · 수정 ' + editCnt + '일' : '') + '</small></div>' +
         '<button class="cal-arrow" data-act="cal-next" aria-label="다음 달">›</button>' +
         '<button class="cal-today-btn" data-act="cal-today">오늘</button>' +
       '</div>' +
