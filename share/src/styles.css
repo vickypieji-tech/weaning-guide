@@ -449,3 +449,29 @@ input.cmemo::placeholder{font-size:13.5px}
   .cal-d{font-size:12px}
   .cal-today-btn{padding:6px 8px;font-size:10.5px}
 }
+
+/* ---------- 재료별 조리법 ---------- */
+.cb{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap;letter-spacing:-.2px;flex:none;line-height:1.3}
+.cb.steam{background:#E7F0F5;color:#44677C}
+.cb.blanch{background:#E9F2E8;color:#4A7052}
+.cb.boil{background:var(--peach-soft);color:#B3603E}
+.cb.raw{background:var(--butter-soft);color:#8A6A20}
+.cb.powder{background:#F2EDE7;color:#7A6A57}
+.cb.broth{background:#E6F0EE;color:#3F6B63}
+.cookb{display:flex;align-items:flex-start;gap:6px;margin-top:8px;background:#FFFCF8;border:1px dashed #F2E2D2;border-radius:10px;padding:6px 8px}
+.cookb .cw{font-size:11px;font-weight:600;line-height:1.5;color:var(--ink2);min-width:0;overflow-wrap:anywhere}
+.cookline{display:flex;align-items:flex-start;gap:6px;margin-top:7px}
+.cookline .cw{font-size:11.5px;font-weight:600;line-height:1.5;color:var(--ink2);min-width:0;overflow-wrap:anywhere}
+.cooksum{border:1px solid var(--line);border-radius:14px;background:#fff;margin:10px 0 0;box-shadow:var(--shadow-sm);overflow:hidden}
+.cooksum summary{list-style:none;display:flex;align-items:center;gap:7px;padding:11px 12px;cursor:pointer;font-size:12.5px;font-weight:800;letter-spacing:-.3px}
+.cooksum summary::-webkit-details-marker{display:none}
+.cooksum summary .em{font-size:14px;flex:none}
+.cooksum summary .cnt{margin-left:auto;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:-.2px;line-height:1.35;text-align:right}
+.cooksum summary .ar{font-size:9px;color:var(--muted);flex:none;transition:.2s}
+.cooksum[open] summary{border-bottom:1px solid var(--line);background:#FFFCF8}
+.cooksum[open] summary .ar{transform:rotate(180deg)}
+.cooksum-b{padding:6px 12px 12px}
+.cookrow{display:flex;align-items:flex-start;gap:7px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.cookrow:last-of-type{border-bottom:0}
+.cookrow .cd{font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.5;min-width:0}
+.cookrow .cd .cf{display:block;font-size:10.5px;font-weight:600;color:var(--ink2);margin-top:2px;letter-spacing:-.2px;line-height:1.5}

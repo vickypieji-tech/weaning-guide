@@ -72,6 +72,25 @@
   const ORDERED = FOODS.slice().sort((a, b) => a.order - b.order);
   const short = n => String(n).replace(/\s*\(.*?\)\s*/g, '');
 
+  /* 조리법 배지 (찌기·데치기·삶기·그대로…) */
+  const COOK_MAP = {};
+  (typeof COOKS !== 'undefined' ? COOKS : []).forEach(c => { COOK_MAP[c.key] = c; });
+  function cookInfo(f) {
+    if (!f || !f.cook) return null;
+    const c = COOK_MAP[f.cook] || { key: f.cook, name: '', emoji: '🍳', cls: 'boil' };
+    return { key: c.key, cls: c.cls, lbl: f.cookLbl || (c.emoji + ' ' + c.name), why: f.why || '' };
+  }
+  function cookBadge(f) {
+    const ci = cookInfo(f);
+    return ci ? '<span class="cb ' + ci.cls + '">' + ci.lbl + '</span>' : '';
+  }
+  function cookLine(f) {
+    const ci = cookInfo(f);
+    if (!ci) return '';
+    return '<div class="cookline"><span class="cb ' + ci.cls + '">' + ci.lbl + '</span>' +
+      '<span class="cw">' + esc(ci.why) + '</span></div>';
+  }
+
   function stageOf(dayIdx) {
     for (const s of STAGES) if (dayIdx >= s.from && dayIdx <= s.to) return s;
     return STAGES[STAGES.length - 1];
@@ -457,6 +476,7 @@
         (food
           ? '<div class="today-new"><span class="fi">' + food.emoji + '</span><span class="nm">' + esc(food.name) + '</span></div>'
           : '<div class="today-new"><span class="fi">🔁</span><span class="nm review">먹던 재료로 한 번 더</span></div>') +
+        cookLine(food) +
         menuBlock(day, day.dkey) +
         '<div class="today-grid">' +
           '<div class="mini"><div class="k">한 끼 양</div><div class="v">' + esc(day.amountShort || day.amount) + '<br><small>' + esc(day.spoon || '') + '</small></div></div>' +
@@ -596,7 +616,7 @@
   }
 
   /* ================= 탭 2: 재료 ================= */
-  let foodFilter = { state: 'all', cat: 'all', q: '' };
+  let foodFilter = { state: 'all', cat: 'all', cook: 'all', q: '' };
 
   function renderFoods() {
     const tried = FOODS.filter(f => foodState(f.id)).length;
@@ -612,6 +632,20 @@
       '<div class="sub" style="margin-top:7px">' + (pct < 30 ? '시작이 반이에요. 새 재료는 하루에 하나씩!' : pct < 70 ? '절반을 향해 가고 있어요 👏' : '거의 다 만나 봤어요. 통과한 재료는 주 1회씩 유지해 주세요!') + '</div>' +
     '</div>';
 
+    /* 조리법 한눈에 보기 (접힌 요약) */
+    const cookCnt = {};
+    FOODS.forEach(f => { cookCnt[f.cook] = (cookCnt[f.cook] || 0) + 1; });
+    const sumTxt = COOKS.filter(c => cookCnt[c.key]).slice(0, 4).map(c => c.name + ' ' + cookCnt[c.key]).join(' · ');
+    html += '<details class="cooksum"><summary><span class="em">🧑‍🍳</span>재료별 조리법 한눈에' +
+      '<span class="cnt">' + esc(sumTxt) + '</span><span class="ar">▼</span></summary><div class="cooksum-b">' +
+      COOKS.filter(c => cookCnt[c.key]).map(c => {
+        const names = FOODS.filter(f => f.cook === c.key).map(f => short(f.name));
+        return '<div class="cookrow"><span class="cb ' + c.cls + '">' + c.emoji + ' ' + c.name + '</span>' +
+          '<div class="cd">' + esc(c.desc) + '<span class="cf">' + esc(names.join(', ')) + '</span></div></div>';
+      }).join('') +
+      '<div class="sub" style="margin-top:9px">데치거나 삶은 물은 질산염·옥살산이 빠져나오니 육수로 쓰지 말고 버려요. 콩류는 5시간 이상 불린 뒤 30분 이상 푹 삶고, 고기·생선·달걀은 속까지 완전히 익혀요.</div>' +
+      '</div></details>';
+
     html += renderCustomAll();
 
     html += '<div class="searchbar"><span class="ic">🔍</span><input type="search" id="foodSearch" placeholder="재료 이름 검색 (예: 소고기)" value="' + esc(foodFilter.q) + '"></div>';
@@ -626,9 +660,15 @@
       CATS.map(c => '<button class="pill' + (foodFilter.cat === c.key ? ' on' : '') + '" data-act="fcat" data-v="' + c.key + '">' + c.emoji + ' ' + esc(c.name) + '</button>').join('') +
     '</div>';
 
+    html += '<div class="filters" id="cookFilters">' +
+      '<button class="pill' + (foodFilter.cook === 'all' ? ' on' : '') + '" data-act="fcook" data-v="all">🍳 조리법 전체</button>' +
+      COOKS.map(c => '<button class="pill' + (foodFilter.cook === c.key ? ' on' : '') + '" data-act="fcook" data-v="' + c.key + '">' + c.emoji + ' ' + esc(c.name) + '</button>').join('') +
+    '</div>';
+
     const q = foodFilter.q.trim();
     const list = FOODS.filter(f => {
       if (foodFilter.cat !== 'all' && f.cat !== foodFilter.cat) return false;
+      if (foodFilter.cook !== 'all' && f.cook !== foodFilter.cook) return false;
       const s = foodState(f.id);
       if (foodFilter.state === 'none' && s) return false;
       if (foodFilter.state === 'safe' && s !== 'safe') return false;
@@ -657,6 +697,10 @@
               '<small>' + esc(f.when) + ' 도입</small></span>' +
             '<span class="risk ' + riskCls(f.risk) + '">알레르기 ' + riskLbl(f.risk) + '</span>' +
           '</div>' +
+          (cookInfo(f)
+            ? '<div class="cookb"><span class="cb ' + cookInfo(f).cls + '">' + cookInfo(f).lbl + '</span>' +
+              '<span class="cw">' + esc(cookInfo(f).why) + '</span></div>'
+            : '') +
           '<div class="tip"><b>조리 팁</b> ' + esc(f.tip) + '</div>' +
           stateBtns(f.id) +
           '<div class="food-log">' +
@@ -666,7 +710,7 @@
         '</div>';
       });
     }
-    html += '<div class="footnote">알레르기 ‘주의’ 재료는 첫 시도 전에 안전 탭의 테스트 순서를 확인하세요.</div>';
+    html += '<div class="footnote">알레르기 ‘주의’ 재료는 첫 시도 전에 안전 탭의 테스트 순서를 확인하세요.<br>조리법은 질병관리청·식약처 안내와 옥살산·비타민 보존 연구, 콩류 렉틴 안내를 바탕으로 정리했어요.</div>';
     return html;
   }
 
@@ -770,7 +814,9 @@
       '<div class="sub">· 질병관리청 국가건강정보포털 「식이영양(영유아)」 「이유기보충식(이유식)」 (2026년 업데이트)<br>' +
       '· 임신육아종합포털 아이사랑 월령별 수유·영양 (초기·중기·후기·완료기)<br>' +
       '· 대한소아청소년과학회 「이유식의 시작」<br>' +
-      '· WHO 보완식 권고, 미국소아과학회(AAP) 영유아 영양 안내<br><br>' +
+      '· WHO 보완식 권고, 미국소아과학회(AAP) 영유아 영양 안내<br>' +
+      '· 재료별 조리법 — 질병관리청 「이유식 만들고 보관하는 방법」(육류·생선·달걀 충분히 익히기), 식약처 식중독 예방 수칙<br>' +
+      '· 옥살산 데치기(Chai &amp; Liebman, 2005), 찌기 비타민 C 보존(Yuan et al., 2009; Lee et al., 2017), 콩류 렉틴 불활성화(BfR·EFSA)<br><br>' +
       '이 가이드는 일반적인 육아 정보이며 의료적 진단·처방을 대신하지 않아요. 아기의 상태에 따른 판단은 소아청소년과 선생님과 상의해 주세요.</div></div>';
     return html;
   }
@@ -944,6 +990,7 @@
        food && day.test === 'watch' ? '<span class="badge butter">관찰 필요</span>' :
        food ? '<span class="badge">새 재료</span>' : '<span class="badge grey">복습일</span>') +
       '</div>' +
+      cookLine(food) +
       menuBlock(day, day.dkey) +
       '<div class="today-grid" style="margin-top:9px">' +
         '<div class="mini"><div class="k">한 끼 양</div><div class="v">' + esc(day.amountShort || day.amount) + '</div></div>' +
@@ -1172,6 +1219,7 @@
     }
     if (act === 'fstate-filter') { foodFilter.state = a.dataset.v; rerender(); return; }
     if (act === 'fcat') { foodFilter.cat = a.dataset.v; rerender(); return; }
+    if (act === 'fcook') { foodFilter.cook = a.dataset.v; rerender(); return; }
     if (act === 'chk') {
       const id = a.dataset.id;
       state.checks[id] = !state.checks[id];
