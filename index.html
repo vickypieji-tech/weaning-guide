@@ -944,53 +944,117 @@ const CHOKING = [
   const pick = (arr, n) => (arr.length ? arr[((n % arr.length) + arr.length) % arr.length] : null);
   const has = (set, id) => set.has(id);
 
+  /* 메뉴에 쓰는 짧은 이름 — 괄호 설명은 떼고, 메뉴에서 자연스러운 말로 */
+  const MENU_TOKEN = { rice: '쌀', oat: '오트밀', wheat: '밀가루', kelp: '다시마 육수' };
+  const menuToken = f => MENU_TOKEN[f.id] || short(f.name);
+  /* 고기 자리를 대신 차지할 수 있는 재료. 생선·콩·달걀은 소고기에 곁들여 따로 확인해요. */
+  const MEAT_IDS = ['beef', 'chicken', 'pork'];
+  const MIX_GRAIN_IDS = ['barley', 'brownrice', 'sorghum'];
+
+  /* 추천 식단 — 그날 처음 만나는 '새 재료'는 반드시 그날 식단에 들어갑니다.
+     · 곡물 → 그날 미음·죽의 곡물에 함께 (쌀·오트밀·보리)
+     · 채소·뿌리 → 그 끼니의 채소 자리
+     · 고기 → 그 끼니의 고기 자리
+     · 과일 → 간식·후식 자리
+     · 달걀·콩·유제품·견과·생선 → 소량을 따로 곁들여 반응을 봐요
+     통과한 재료는 계속 돌아가며 다시 나오고, 알레르기 재료는 주 1회씩 유지해요. */
   function buildMenu(i, st, intro, food, date) {
+    const nf = food ? menuToken(food) : '';
+    const isNew = id => !!food && food.id === id;
     const vegAll = FOODS.filter(f => (f.cat === 'leaf' || f.cat === 'root') && intro.has(f.id));
     const fruitAll = FOODS.filter(f => f.cat === 'fruit' && intro.has(f.id));
-    const meatAll = ['beef', 'chicken', 'pork'].filter(x => intro.has(x)).map(x => short(FOOD_MAP[x].name));
+    const meatAll = MEAT_IDS.filter(x => intro.has(x)).map(x => short(FOOD_MAP[x].name));
     const grainOat = intro.has('oat');
-    const veg = vegAll.map(v => short(v.name));
-    const fruits = fruitAll.map(f => short(f.name));
-    const base = grainOat ? '쌀·오트밀' : '쌀';
+    /* 오늘 처음 만나는 재료는 돌아가는 목록에서 빼서 같은 재료가 두 번 들어가지 않게 해요 */
+    const veg = vegAll.filter(v => !isNew(v.id)).map(v => short(v.name));
+    const fruits = fruitAll.filter(f => !isNew(f.id)).map(f => short(f.name));
+    /* 통과한 달걀·콩·견과·유제품은 주 1회씩 계속 만나게 (알레르기 유지) */
+    const maint = FOODS.filter(f => (f.cat === 'dairy' || f.cat === 'nut' || f.cat === 'soy') &&
+      intro.has(f.id) && !isNew(f.id)).map(f => menuToken(f));
+    /* 중기 이후 곁들이는 두부·생선·치즈·견과·김 — 골고루 돌아가며 */
+    const sides = FOODS.filter(f => (f.cat === 'soy' || f.cat === 'fish' || f.cat === 'dairy' || f.cat === 'nut') &&
+      intro.has(f.id) && !isNew(f.id) && f.cook !== 'broth' && ['egg', 'milk', 'yogurt'].indexOf(f.id) < 0)
+      .map(f => menuToken(f));
+
+    /* 새로 만나는 곡물은 그날 미음·죽의 곡물에 함께 넣어요 */
+    const grainNew = !!food && (isNew('rice') || isNew('oat') || MIX_GRAIN_IDS.indexOf(food.id) >= 0);
+    const fruitNew = !!food && food.cat === 'fruit';
+    /* 과일·요거트는 간식 자리에 (끼니에 섞지 않아요) */
+    const snackNew = fruitNew || isNew('yogurt');
+    const vegNew = !!food && (food.cat === 'leaf' || food.cat === 'root');
+    const meatNew = !!food && MEAT_IDS.indexOf(food.id) >= 0;
+    /* 곡물·과일·채소·고기로 제 자리가 있는 재료 말고는 끼니에 한 번 따로 넣어요 */
+    const extraNew = !!food && !grainNew && !fruitNew && !vegNew && !meatNew;
+    const otherMeat = pick(meatAll.filter(x => x !== nf), i + 1) || (meatNew ? '소고기' : null);
+
+    const grains = ['쌀'];
+    if (grainOat) grains.push('오트밀');
+    if (grainNew && MIX_GRAIN_IDS.indexOf(food.id) >= 0) grains.push(nf);
+    const base = grains.join('·');
 
     if (st.key === 's1' || st.key === 's2') {
       const bits = [base + ' 미음'];
-      if (intro.has('beef')) bits.push('소고기');
-      if (veg.length) bits.push(veg[i % veg.length]);
-      if (veg.length > 2) bits.push(veg[(i + 2) % veg.length]);
+      const add = x => { if (x && bits.indexOf(x) < 0) bits.push(x); };
+      add(meatNew ? nf : (intro.has('beef') ? '소고기' : ''));
+      if (vegNew) add(nf);
+      if (veg.length) add(veg[i % veg.length]);
+      if (!vegNew && !extraNew && veg.length > 2) add(veg[(i + 2) % veg.length]);
+      if (extraNew && !isNew('yogurt')) add(nf);
+      if (i % 7 === 0) add(pick(maint, i));
       let s = bits.join(' + ');
-      if (st.key === 's2' && intro.has('wheat') && i % 4 === 0) s = s.replace('미음', '죽') + ' + 밀가루';
+      if (st.key === 's2' && intro.has('wheat') && i % 4 === 0) {
+        s = s.replace('미음', '죽');
+        if (s.indexOf('밀가루') < 0) s += ' + 밀가루';
+      }
       if (i <= 2) s = base + ' 미음 (양만 조금씩 늘리기)';
-      if (fruits.length && i % 2 === 0) s += ' / ' + fruits[i % fruits.length] + '(으깬 것)';
+      if (fruitNew) s += ' / ' + nf + '(으깬 것)';
+      else if (fruits.length && i % 2 === 0) s += ' / ' + fruits[i % fruits.length] + '(으깬 것)';
+      if (isNew('yogurt')) s += ' / ' + nf;
       return s;
     }
 
     if (st.key === 'm') {
-      const m1 = pick(meatAll, i) || '소고기';
-      const m2 = pick(meatAll, i + 1) || m1;
-      const v1 = pick(veg, i) || '애호박';
+      const m1 = meatNew ? nf : (pick(meatAll, i) || '소고기');
+      const m2 = otherMeat || m1;
+      const v1 = vegNew ? nf : (pick(veg, i) || '애호박');
       const v2 = pick(veg, i + 3) || '양배추';
-      const side = fruits.length ? pick(fruits, i) : '플레인 요거트';
-      return '1끼 ' + base + '죽 + ' + m1 + ' + ' + v1 + ' / 2끼 ' + base + '죽 + ' + m2 + ' + ' + v2 + ' / 간식 ' + side;
+      const side = snackNew ? nf : (fruits.length ? pick(fruits, i) : '플레인 요거트');
+      let one = base + '죽 + ' + m1 + ' + ' + v1;
+      if (extraNew) one += ' + ' + nf;
+      let two = base + '죽 + ' + m2 + ' + ' + v2;
+      const sd = pick(sides, i + 1);
+      if (sd && one.indexOf(sd) < 0 && two.indexOf(sd) < 0) two += ' + ' + sd;
+      return '1끼 ' + one + ' / 2끼 ' + two + ' / 간식 ' + side;
     }
 
     if (st.key === 'l') {
-      const m1 = pick(meatAll, i) || '소고기';
-      const m2 = meatAll.includes('닭가슴살') ? '닭가슴살' : (pick(meatAll, i + 2) || m1);
+      const m1 = meatNew ? nf : (pick(meatAll, i) || '소고기');
+      const m2 = otherMeat || m1;
       const fish = intro.has('cod') ? '대구' : null;
-      const v1 = pick(veg, i) || '브로콜리';
+      const v1 = vegNew ? nf : (pick(veg, i) || '브로콜리');
       const v2 = pick(veg, i + 4) || '당근';
-      const side = fruits.length ? pick(fruits, i + 1) : '요거트';
+      const side = snackNew ? nf : (fruits.length ? pick(fruits, i + 1) : '요거트');
       const p3 = fish && i % 2 === 0 ? fish : m2;
-      return '아침 ' + base + '죽 + ' + m1 + ' + ' + v1 + ' / 점심 진밥 + ' + p3 + ' + ' + v2 + ' / 저녁 ' + base + '죽 + 달걀 + 채소 / 간식 ' + side;
+      let brk = base + '죽 + ' + m1 + ' + ' + v1;
+      if (extraNew && !isNew('egg')) brk += ' + ' + nf;
+      let lunch = '점심 진밥 + ' + p3 + ' + ' + v2;
+      const sd = pick(sides, i + 1);
+      if (sd && brk.indexOf(sd) < 0 && lunch.indexOf(sd) < 0) lunch += ' + ' + sd;
+      return '아침 ' + brk + ' / ' + lunch + ' / 저녁 ' + base + '죽 + 달걀 + 채소 / 간식 ' + side;
     }
 
-    const m1 = pick(meatAll, i) || '소고기';
-    const p2 = intro.has('cod') ? pick(['대구', '연어'], i) : (pick(meatAll, i + 1) || m1);
-    const v1 = pick(veg, i) || '애호박';
+    const m1 = meatNew ? nf : (pick(meatAll, i) || '소고기');
+    const p2 = intro.has('cod') ? pick(['대구', '연어'], i) : (otherMeat || m1);
+    const v1 = vegNew ? nf : (pick(veg, i) || '애호박');
     const v2 = pick(veg, i + 2) || '당근';
-    const side = fruits.length ? pick(fruits, i + 2) : '과일';
-    return '아침 진밥 + ' + m1 + ' + ' + v1 + ' / 점심 진밥 + ' + p2 + ' + ' + v2 + ' / 저녁 진밥 + 달걀찜 + 나물 / 간식 ' + side + '·요거트';
+    const side = snackNew ? nf : (fruits.length ? pick(fruits, i + 2) : '과일');
+    const rice = grainNew ? base + '진밥' : '진밥';
+    let brk = '아침 ' + rice + ' + ' + m1 + ' + ' + v1;
+    if (extraNew && !isNew('egg')) brk += ' + ' + nf;
+    let lunch = '점심 진밥 + ' + p2 + ' + ' + v2;
+    const sd = pick(sides, i + 2);
+    if (sd && brk.indexOf(sd) < 0 && lunch.indexOf(sd) < 0) lunch += ' + ' + sd;
+    return brk + ' / ' + lunch + ' / 저녁 진밥 + 달걀찜 + 나물 / 간식 ' + side + '·요거트';
   }
 
   function amountFor(st, i) {
